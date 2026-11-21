@@ -45,5 +45,5 @@
 - 普通 shallow CI 构建生成 fallback `versionName 0.0.0`；正式发布前须验证 tag/versionCode 递增与稳定签名。
 - `NOT RUN`：正式生产签名/tag 发布、真机截图矩阵、长时压力与耗电验收。
 - `HARDWARE REQUIRED`：USB OTG 供电/权限/拔插、Wi-Fi 链路、31010..31019 ACK、baseline gate、
-  NAV_SCRIPT_TIME → USV_SMPL → ROS → USV_DONE 闭环、断链/重启/AUTO 中 GCS 消失/RTL。
+  NAV_SCRIPT_TIME 驻留 → 31021 START → ROS 执行 → DONE 闭环，以及断链、重启、AUTO 中 GCS 消失和 RTL。
 - 未修改 ROS、ArduPilot、命令号、compid 或遥测字段，未推送 upstream/master，未配置 Play Store。

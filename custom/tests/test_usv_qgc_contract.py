@@ -527,11 +527,21 @@ class USVQGCContractTests(unittest.TestCase):
         self.assertEqual(sample["param1"]["max"], 1)
         self.assertEqual(sample["param2"]["default"], 255)
         self.assertEqual(sample["param2"]["max"], 255)
-        self.assertIn("Plan only", sample["description"])
-        self.assertIn("USV_SMPL", sample["description"])
-        self.assertIn("USV_DONE", sample["description"])
-        self.assertIn("param1 固定为 1", sample["description"])
-        self.assertIn("不要作为载荷面板手动命令发送", sample["description"])
+        self.assertEqual(sample["param3"]["default"], 1800)
+        self.assertEqual(sample["param3"]["max"], 2048)
+        self.assertIn("AUTO 内驻留", sample["description"])
+
+    def test_rover_pause_uses_loiter_and_mission_start_checks_sampling_payload(self):
+        plugin = (REPO_ROOT / "custom/src/FirmwarePlugin/USVFirmwarePlugin.cc").read_text(encoding="utf-8")
+        cockpit = (REPO_ROOT / "custom/res/USVCockpitController.qml").read_text(encoding="utf-8")
+        self.assertIn("return _loiterFlightMode;", plugin)
+        self.assertIn("MAV_CMD_NAV_SCRIPT_TIME && item->param1() == 1.0", plugin)
+        for field in ("adsState", "spectrometerValid", "baselineSet", "status"):
+            self.assertIn(f'fresh.contains(QStringLiteral("{field}"))', plugin)
+        pause = cockpit.split("function pauseNavigation()", 1)[1].split("function startMission()", 1)[0]
+        self.assertIn("!operations.gpsReady", pause)
+        self.assertIn("vehicle.pauseVehicle()", pause)
+        self.assertIn("targetVehicle.emergencyStop()", cockpit)
 
     def test_operations_sampling_gates_and_stop_availability(self):
         action_bar = (REPO_ROOT / "custom" / "res" / "USVActionBar.qml").read_text(encoding="utf-8")

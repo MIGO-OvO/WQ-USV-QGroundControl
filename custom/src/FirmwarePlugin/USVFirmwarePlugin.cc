@@ -7,8 +7,12 @@
  ****************************************************************************/
 
 #include "USVFirmwarePlugin.h"
+#include "MissionItem.h"
+#include "MissionManager.h"
+#include "QGCApplication.h"
 #include "Vehicle.h"
 
+#include <algorithm>
 #include <QtCore/QLoggingCategory>
 
 Q_LOGGING_CATEGORY(USVFirmwarePluginLog, "USV.FirmwarePlugin")
@@ -65,6 +69,46 @@ void USVArduPilotFirmwarePlugin::initializeVehicle(Vehicle *vehicle)
         payload->setParent(vehicle);
         payload->setVehicleId(vehicle->id());
     }
+}
+
+QString USVArduPilotFirmwarePlugin::pauseFlightMode() const
+{
+    return _loiterFlightMode;
+}
+
+void USVArduPilotFirmwarePlugin::startMission(Vehicle *vehicle) const
+{
+    if (vehicle->usvSafetyLocked()) {
+        return;
+    }
+    const auto &items = vehicle->missionManager()->missionItems();
+    const bool sampling = std::any_of(items.cbegin(), items.cend(), [](const MissionItem *item) {
+        return item->command() == MAV_CMD_NAV_SCRIPT_TIME && item->param1() == 1.0;
+    });
+    if (sampling) {
+        auto *payload = qobject_cast<USVPayloadFactGroup*>(vehicle->getFactGroup(QStringLiteral("usvPayload")));
+        if (!payload || !payload->linkActive()->rawValue().toBool()) {
+            qgcApp()->showAppMessage(tr("等待载荷遥测，再启动采样航线。"));
+            return;
+        }
+        const auto fresh = payload->freshFields();
+        if (!fresh.contains(QStringLiteral("adsState")) || !fresh.contains(QStringLiteral("spectrometerValid")) ||
+            !fresh.contains(QStringLiteral("baselineSet")) || !fresh.contains(QStringLiteral("status"))) {
+            qgcApp()->showAppMessage(tr("等待载荷遥测，再启动采样航线。"));
+            return;
+        }
+        if (payload->adsState()->rawValue().toInt() != 3 || !payload->spectrometerValid()->rawValue().toBool() ||
+            !payload->baselineSet()->rawValue().toBool()) {
+            qgcApp()->showAppMessage(tr("先启动分光并设置基线，再启动采样航线。"));
+            return;
+        }
+        const int status = payload->status()->rawValue().toInt();
+        if (status != 0 && status != 6 && status != 9 && status != 13) {
+            qgcApp()->showAppMessage(tr("等待载荷空闲，再启动采样航线。"));
+            return;
+        }
+    }
+    ArduRoverFirmwarePlugin::startMission(vehicle);
 }
 
 /*===========================================================================*/

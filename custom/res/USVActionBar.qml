@@ -87,10 +87,10 @@ Rectangle {
         feedback = qsTr("紧急停止响应超时，请核对推进电机与采样装置实际状态");
     }
     function pauseNavigation() {
-        if (!operations.connected || !vehicle.pauseVehicleSupported)
+        if (!operations.connected || !operations.gpsReady || !vehicle.armed || vehicle.usvSafetyLocked || !vehicle.pauseVehicleSupported)
             return;
         feedbackWarning = false;
-        feedback = qsTr("暂停航行发送中，等待飞控进入保持模式");
+        feedback = qsTr("等待飞控进入定点驻留模式");
         expectedMode = vehicle.pauseFlightMode;
         modeTimeout.restart();
         vehicle.pauseVehicle();
@@ -140,7 +140,7 @@ Rectangle {
     Connections {
         function onFlightModeChanged() {
             if (root.expectedMode && root.vehicle && root.vehicle.flightMode === root.expectedMode) {
-                root.feedback = qsTr("飞控已进入保持模式；采样状态见右侧面板");
+                root.feedback = qsTr("飞控已进入定点驻留模式");
                 root.feedbackWarning = false;
                 root.expectedMode = "";
                 modeTimeout.stop();
@@ -168,7 +168,7 @@ Rectangle {
         onTriggered: {
             root.expectedMode = "";
             root.feedbackWarning = true;
-            root.feedback = qsTr("未确认进入保持模式，请检查飞控状态");
+            root.feedback = qsTr("定点驻留模式未确认，请核对飞控状态");
         }
     }
     Flow {
@@ -219,9 +219,10 @@ Rectangle {
                 onClicked: root.startMission()
             }
             USVOperationsButton {
-                enabled: root.operations.connected && root.vehicle.armed && root.vehicle.pauseVehicleSupported && !root.operations.holdMode
-                helpText: qsTr("切换保持模式，暂停航行")
-                text: qsTr("暂停")
+                enabled: root.operations.connected && root.operations.gpsReady && root.vehicle.armed
+                         && !root.vehicle.usvSafetyLocked && root.vehicle.pauseVehicleSupported && !root.operations.holdMode
+                helpText: qsTr("切换定点驻留模式，暂停航线")
+                text: qsTr("定点驻留")
 
                 onClicked: root.pauseNavigation()
             }

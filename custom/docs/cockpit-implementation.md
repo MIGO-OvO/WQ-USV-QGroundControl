@@ -28,15 +28,15 @@
 
 急停先锁定操作，再分别调用推进急停和 comp191 的 31011 采样取消。两路 ACK 分别匹配车辆与组件，接受后仍要求实际停止核验；超时和断链不自动解锁。解除需要未解锁状态、有效采样结束遥测和现场确认。原生确认、解锁、任务控制、自定义动作、Vehicle 命令发送和摇杆输入遵守软件锁；按 system ID 保留切船及同进程重连锁。软件锁不跨 QGC 重启持久化，不替代硬件急停。
 
-协议保持既有映射：QGC → comp191 → ROS 采样状态机；航线定点采样仍使用 NAV_SCRIPT_TIME，ROS 经 USV_DONE 通知固件继续航线。
+手动采样由 QGC 向 component 191 发送。航线定点采样项使用 NAV_SCRIPT_TIME，由飞控在 AUTO 内驻留后通过 31021 启动 ROS，收到匹配终态后决定是否继续。
 
 源码依据：
 
 - `custom/res/USVCockpitController.qml`：双停止、响应与核验状态。
 - `src/Vehicle/Vehicle.cc`：`_usvSafetyCommandAllowed`、`_sendMavCommandWorker`、`_sendMavCommandFromList`、`sendJoystickDataThreadSafe`。
-- `../ardupilot-usv/Rover/GCS_MAVLink_Rover.cpp:595`：NAMED_VALUE_FLOAT 缓存；`:657`：USV_DONE/USV_FAIL。
+- `../ardupilot-usv/Rover/GCS_MAVLink_Rover.cpp` 负责载荷缓存和 31021 入口，`Rover/usv_sampling.cpp` 负责采样握手。
 - `../ardupilot-usv/Rover/sensors.cpp:110`：载荷电压转发。
-- `../src/usv_ros/scripts/mavlink_trigger_node.py:79`：31011 停止采样命令；`:1294`：USV_DONE 闭环说明。
+- `../src/usv_ros/scripts/mavlink_trigger_node.py` 负责 31011 停止采样和飞控尝试的准入、清理和结果。
 
 ## Qt Creator 不弹出窗口的原因与修复
 

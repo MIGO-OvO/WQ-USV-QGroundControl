@@ -177,11 +177,11 @@ Item {
         feedback = qsTr("请在顶部确认模式切换");
     }
     function pauseNavigation() {
-        if (!operations.connected || safetyLocked || !vehicle.pauseVehicleSupported)
+        if (!operations.connected || safetyLocked || !operations.gpsReady || !vehicle.armed || !vehicle.pauseVehicleSupported)
             return;
         expectedMode = vehicle.pauseFlightMode;
         feedbackWarning = false;
-        feedback = qsTr("等待飞控进入保持模式");
+        feedback = qsTr("等待飞控进入定点驻留模式");
         modeTimeout.restart();
         vehicle.pauseVehicle();
     }
@@ -257,7 +257,7 @@ Item {
         }
         function onFlightModeChanged() {
             if (root.expectedMode && root.vehicle && root.vehicle.flightMode === root.expectedMode) {
-                root.feedback = qsTr("飞控已进入保持模式");
+                root.feedback = qsTr("飞控已进入定点驻留模式");
                 root.feedbackWarning = false;
                 root.expectedMode = "";
                 modeTimeout.stop();
@@ -275,7 +275,7 @@ Item {
         onTriggered: {
             root.expectedMode = "";
             root.feedbackWarning = true;
-            root.feedback = qsTr("保持模式未确认，请核对飞控状态");
+            root.feedback = qsTr("定点驻留模式未确认，请核对飞控状态");
         }
     }
     Dialog {

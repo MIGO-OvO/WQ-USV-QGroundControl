@@ -112,15 +112,13 @@ loopback 改成 0.0.0.0，也不要暴露 bridge TCP/Web 控制到公网。先�
 | 平板 UI | 1280×800、1920×1200 横屏，mdpi/hdpi/xhdpi、大字体 | 真机，截图留证 |
 | 页面 | toolbar、FlyView、摘要/抽屉、action bar、仪表、采样 tabs/双栏、诊断滚动无遮挡/裁切 | 真机 |
 | desktop | Windows 构建、现有 QML/Fact 生命周期、Rover/Boat、采样页 | desktop verified（执行后） |
-| mission | connect → upload → AUTO → waypoint → NAV_SCRIPT_TIME(1) → USV_SMPL → ROS sampling → USV_DONE → mission continues | hardware verification required |
+| 航线采样 | 连接 → 上传 → AUTO → 到点驻留 → 31021 START → ROS 执行 → 同身份 DONE → 下一航点 | 台架和实船 |
 | 手动 | 31010..31019，compid 191，ACK、baseline/valid/link readiness、一致状态 | hardware verification required |
 | 长时 | 连续数小时；曲线点数有界，内存无持续增长；前后台/锁屏/解锁/Activity 重建/页面反复开关 | hardware verification required |
 | 链路 | MAVLink 断开/自动重连、USB 拔插、Jetson 重启、ESP32 重启、QGC restart | hardware verification required |
 | 安全 | sampling 异常停止、AUTO 中 GCS 消失、RTL，确认飞控 failsafe 与任务状态 | hardware verification required |
 
-源码闭环依据：`Rover/mode_auto.cpp::do_nav_script_time` 的 command==1 发 USV_SMPL；
-`Rover/GCS_MAVLink_Rover.cpp` 处理 USV_DONE；ROS bridge 的完成条件与 compid 191；
-QGC `src/MissionManager/MavCmdInfoRover.json` 和 `custom/res/actions/usv_actions.json`。
+飞控在 `Rover/usv_sampling.cpp` 处理 31021 握手，ROS bridge 通过 component 191 返回本次采样结果。QGC 规划参数见 `src/MissionManager/MavCmdInfoRover.json`。
 测试 `test_usv_qgc_contract.py` 在完整工作区执行跨仓库核对；单独 QGC checkout 明确 skip
 该一项，仍运行本地全部字段、Fact metadata、资源、命令、mission 和生命周期检查。
 

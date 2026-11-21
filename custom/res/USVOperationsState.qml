@@ -41,7 +41,7 @@ QtObject {
     readonly property real roll: connected ? factNumber(vehicle ? vehicle.roll : null, 0) : 0
     readonly property string samplingText: !vehicle ? qsTr("等待连接") : !hasPayload ? qsTr("载荷不可用") : !payloadOnline ? qsTr("载荷离线") : payloadStatus < 0 ? qsTr("阶段待更新") : USVLayout.statusText(payloadStatus)
     readonly property bool taskExecuting: autoMode && hasMission && vehicle.armed
-    readonly property string taskText: !connected ? qsTr("未连接") : !hasMission ? qsTr("未载入任务") : !vehicle.armed ? qsTr("待解锁") : taskExecuting ? qsTr("自动执行") : holdMode ? qsTr("保持中") : qsTr("待执行")
+    readonly property string taskText: !connected ? qsTr("未连接") : !hasMission ? qsTr("未载入任务") : !vehicle.armed ? qsTr("待解锁") : taskExecuting ? qsTr("自动执行") : holdMode ? qsTr("驻留中") : qsTr("待执行")
     readonly property bool validSignal: fresh("spectrometerValid") && factNumber(payload ? payload.spectrometerValid : null, 0) === 1 && fresh("voltage")
     property var vehicle: null
     readonly property bool pumpFeedbackValid: fresh("pumpX") && fresh("pumpY") && fresh("pumpZ") && fresh("pumpA")

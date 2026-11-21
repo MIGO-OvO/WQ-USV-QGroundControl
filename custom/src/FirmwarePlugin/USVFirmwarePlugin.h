@@ -37,6 +37,8 @@ public:
     QString brandImageOutdoor(const Vehicle *vehicle) const override;
     QMap<QString, FactGroup*> *factGroups() override;
     void initializeVehicle(Vehicle *vehicle) override;
+    QString pauseFlightMode() const override;
+    void startMission(Vehicle *vehicle) const override;
 
 private:
     QMap<QString, FactGroup*> _nameToFactGroupMap;

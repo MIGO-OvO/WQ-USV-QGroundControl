@@ -8,7 +8,7 @@
             "id":                   42702,
             "rawName":              "MAV_CMD_NAV_SCRIPT_TIME",
             "friendlyName":         "定点采样任务项",
-            "description":          "航线定点采样任务项（Plan only）：放在需要采样的航点之后，param1 固定为 1，param2 为最大等待秒数；飞控发送 USV_SMPL 后等待 USV_DONE，超时或伴随链路失联进入 HOLD，不自动继续。仅 ROS 明确成功或配置 SKIP 的结果允许放行。需匹配安全版 USV 固件。不要作为载荷面板手动命令发送。",
+            "description":          "紧跟采样航点。飞控在 AUTO 内驻留并等船身稳定，再通知 ROS 采样。采样成功或按策略跳过后继续航线。采样总时限包含驻留准备、检测和清理。超时或失联进入 HOLD。需要配套的 USV 飞控和 ROS。",
             "specifiesCoordinate":  false,
             "friendlyEdit":         true,
             "category":             "USV",
@@ -22,7 +22,7 @@
                 "max":              1
             },
             "param2": {
-                "label":            "超时保护",
+                "label":            "旧版兼容时限",
                 "units":            "secs",
                 "default":          255,
                 "decimalPlaces":    0,
@@ -30,10 +30,12 @@
                 "max":              255
             },
             "param3": {
-                "label":            "保留1",
-                "default":          0,
+                "label":            "采样总时限",
+                "units":            "secs",
+                "default":          1800,
                 "decimalPlaces":    0,
-                "min":              0
+                "min":              0,
+                "max":              2048
             },
             "param4": {
                 "label":            "保留2",
