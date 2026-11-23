@@ -132,13 +132,15 @@ custom/
 ### 载荷数据流
 
 ```
-Jetson Nano → NAMED_VALUE_FLOAT MAVLink → Vehicle → USVPayloadFactGroup.handleMessage()
-                                                   → QML: vehicle.getFact("usvPayload.xxx")
+ROS bridge → NAMED_VALUE_FLOAT → ArduRover 缓存和转发 → Vehicle → USVPayloadFactGroup
+                                                                → QML: vehicle.getFact("usvPayload.xxx")
 ```
 
 - `USVPayloadFactGroup` 通过 FirmwarePlugin 的 `factGroups()` 注册到 Vehicle
 - Vehicle 自动将 MAVLink 消息分发给所有注册的 FactGroup
-- QML 通过 `vehicle.getFact("usvPayload.status")` 等访问数据
+- QML 通过 `vehicle.getFact("usvPayload.status")` 等访问数据，使用前检查 Vehicle、FactGroup 与 Fact。
+- 新增或改名载荷 Fact 时，同步核对 ROS bridge 的字段、ArduRover 的缓存和转发、`res/USVPayloadFactGroup.json` 与 QML 引用。
+- 手动载荷动作使用 `31010..31019`，同时核对面板和 `res/actions/usv_actions.json`。航点采样由 Plan 写入 `MAV_CMD_NAV_SCRIPT_TIME(param1=1)`，由飞控通过 `31021` 与 ROS 协商启动并接收终态。
 
 ### QML Import 规范
 
