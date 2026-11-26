@@ -529,6 +529,7 @@ class USVQGCContractTests(unittest.TestCase):
         self.assertEqual(sample["param2"]["max"], 255)
         self.assertEqual(sample["param3"]["default"], 1800)
         self.assertEqual(sample["param3"]["max"], 2048)
+        self.assertIn("旧固件", sample["param3"]["label"])
         self.assertIn("AUTO 内驻留", sample["description"])
 
     def test_rover_pause_uses_loiter_and_mission_start_checks_sampling_payload(self):

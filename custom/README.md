@@ -18,7 +18,7 @@ ROS 断线取消的 `transport_session_lost` 显示为“载荷通信中断，�
 
 ## safety1 匹配固件
 
-ArduRover 船型使用 LOITER 暂停航线。Plan 的定点采样项紧跟对应航点，新建项总时限默认 1800 秒。开始或继续已载入的采样航线前，QGC 检查载荷空闲、分光有效和基线。配套的 ArduRover 和 ROS 使用 31021 完成稳定判定后的采样握手，超时或失联进入 HOLD。台架验收须核对实际船态和载荷输出。
+ArduRover 船型使用 LOITER 暂停航线。Plan 的定点采样项紧跟对应航点，时限字段供旧固件使用。开始或继续已载入的采样航线前，QGC 检查载荷空闲、分光有效和基线。配套的 ArduRover 和 ROS 使用 31021 交接采样，飞控在驻留期间等待本次采样终态。启动或通信超时进入 HOLD。台架验收须核对实际船态和载荷输出。
 
 静态契约：`python -m unittest discover -s custom/tests -p test_usv_qgc_contract.py`。协议与现场步骤见总仓库 `docs/current/40_interfaces.md`、`70_verification.md`。
 

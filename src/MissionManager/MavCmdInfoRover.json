@@ -8,7 +8,7 @@
             "id":                   42702,
             "rawName":              "MAV_CMD_NAV_SCRIPT_TIME",
             "friendlyName":         "定点采样任务项",
-            "description":          "紧跟采样航点。飞控在 AUTO 内驻留并等船身稳定，再通知 ROS 采样。采样成功或按策略跳过后继续航线。采样总时限包含驻留准备、检测和清理。超时或失联进入 HOLD。需要配套的 USV 飞控和 ROS。",
+            "description":          "紧跟采样航点。飞控在 AUTO 内驻留，等船身稳定后通知 ROS 采样。收到本次采样成功或跳过的结果后继续航线。时限字段供旧固件使用。启动或通信超时进入 HOLD。",
             "specifiesCoordinate":  false,
             "friendlyEdit":         true,
             "category":             "USV",
@@ -30,7 +30,7 @@
                 "max":              255
             },
             "param3": {
-                "label":            "采样总时限",
+                "label":            "旧固件扩展时限",
                 "units":            "secs",
                 "default":          1800,
                 "decimalPlaces":    0,
