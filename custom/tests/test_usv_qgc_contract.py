@@ -744,6 +744,38 @@ class USVQGCContractTests(unittest.TestCase):
         source = (REPO_ROOT / "src/Utilities/Platform.cc").read_text(encoding="utf-8")
         self.assertIn('#if defined(Q_OS_UNIX) && !defined(Q_OS_ANDROID)\n', source)
 
+    def test_survey_mission_complete_reasons_finish_and_converge_31015(self):
+        self._run_qml_functions(
+            'USVPayloadCommandController.qml',
+            ['physicalCommand', 'taskUnfinished', 'convergenceEvidence'], '''
+            const assert = require('node:assert/strict');
+            const singleAttemptDone = {
+                command: 31015,
+                retired: false,
+                physicalStopVerified: false,
+                surveyStopped: false,
+                stoppedByRequest: false,
+                baseline: {status: 1},
+                terminal: {outcome: 'succeeded', reason: 'completed', cleanup_failed: false}
+            };
+            assert.equal(taskUnfinished(singleAttemptDone), true);
+            assert.equal(convergenceEvidence(singleAttemptDone, 2), false);
+
+            for (const reason of ['mission_complete', 'survey_completed']) {
+                const completedSurvey = {
+                    command: 31015,
+                    retired: false,
+                    physicalStopVerified: false,
+                    surveyStopped: false,
+                    stoppedByRequest: false,
+                    baseline: {status: 1},
+                    terminal: {outcome: 'succeeded', reason, cleanup_failed: false}
+                };
+                assert.equal(taskUnfinished(completedSurvey), false);
+                assert.equal(convergenceEvidence(completedSurvey, 2), true);
+            }
+            ''')
+
 
 if __name__ == "__main__":
     unittest.main()

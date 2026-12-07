@@ -97,7 +97,10 @@ Item {
             return false;
         if (!candidate.terminal || candidate.terminal.cleanup_failed)
             return true;
-        return candidate.command === 31015 && candidate.terminal.outcome === "succeeded" && !candidate.surveyStopped;
+        const surveyCompleted = candidate.terminal.reason === "mission_complete"
+                || candidate.terminal.reason === "survey_completed";
+        return candidate.command === 31015 && candidate.terminal.outcome === "succeeded"
+                && !candidate.surveyStopped && !surveyCompleted;
     }
     function activeFailure() {
         const task = activeTask && activeTask.vehicle === operations.vehicle ? activeTask : null;
@@ -202,8 +205,10 @@ Item {
             return false;
         if (task.command === 31015) {
             // One attempt's terminal, including a successful one, does not end
-            // the survey schedule; only its own stop result does.
-            return !!task.surveyStopped || !!task.stoppedByRequest
+            // the survey schedule unless it reports mission/survey completion.
+            const surveyCompleted = !!task.terminal && (task.terminal.reason === "mission_complete"
+                    || task.terminal.reason === "survey_completed");
+            return !!task.surveyStopped || !!task.stoppedByRequest || surveyCompleted
                     || (!!task.terminal && task.terminal.outcome !== "succeeded");
         }
         if (task.terminal)
