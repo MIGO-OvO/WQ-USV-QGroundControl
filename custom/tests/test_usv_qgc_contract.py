@@ -773,7 +773,91 @@ class USVQGCContractTests(unittest.TestCase):
                 };
                 assert.equal(taskUnfinished(completedSurvey), false);
                 assert.equal(convergenceEvidence(completedSurvey, 2), true);
+
+                const unconfirmedCleanupSurvey = Object.assign({}, completedSurvey, {
+                    terminal: {outcome: 'succeeded', reason, cleanup_failed: true}
+                });
+                assert.equal(taskUnfinished(unconfirmedCleanupSurvey), true);
+                assert.equal(convergenceEvidence(unconfirmedCleanupSurvey, 2), false);
             }
+            ''')
+
+    def test_observe_event_blocks_next_survey_attempt_after_completion_or_cleanup_failure(self):
+        self._run_qml_functions(
+            'USVPayloadCommandController.qml',
+            ['physicalCommand', 'stopCommand', 'sameRequest', 'observeEvent'], '''
+            const assert = require('node:assert/strict');
+            const vehicle = {id: 1};
+            var operations = {vehicle, payload: {fieldSequence: () => 5}};
+            var request = null;
+            var activeTask = null;
+            var history = [];
+            var pendingCommand = 0;
+            var commandWarning = false;
+            var commandFeedback = '';
+            const timeout = {stop() {}};
+            const qsTr = s => ({arg: () => s});
+            const executingFeedback = () => 'exec';
+            const terminalFeedback = () => 'term';
+            const observeTelemetry = () => {};
+            const lockUnknown = () => {};
+            const applyTaskStop = () => {};
+            const settleReceipt = () => {};
+            const archive = () => {};
+
+            function makeTask(terminal) {
+                return {
+                    vehicle, command: 31015, session: 10, request: 20,
+                    sender_system: 1, sender_component: 191, seq: 3, attemptId: 'att-1',
+                    retired: false, physicalStopVerified: false, stages: [terminal], terminal
+                };
+            }
+
+            // 1. After mission_complete or survey_completed, late next-attempt events are ignored.
+            for (const reason of ['mission_complete', 'survey_completed']) {
+                const terminal = {
+                    session: 10, request: 20, command: 31015, sender_system: 1, sender_component: 191,
+                    seq: 3, phase: 'terminal', outcome: 'succeeded', reason, attempt_id: 'att-1', cleanup_failed: false
+                };
+                activeTask = makeTask(terminal);
+                history = [activeTask];
+                observeEvent({
+                    session: 10, request: 20, command: 31015, sender_system: 1, sender_component: 191,
+                    seq: 4, phase: 'progress', outcome: '', attempt_id: 'att-2'
+                });
+                assert.equal(activeTask.seq, 3);
+                assert.equal(activeTask.attemptId, 'att-1');
+                assert.equal(activeTask.terminal.reason, reason);
+            }
+
+            // 2. If cleanup_failed is true, a late next-attempt event must not clear terminal/cleanup_failed.
+            const failedCleanupTerminal = {
+                session: 10, request: 20, command: 31015, sender_system: 1, sender_component: 191,
+                seq: 3, phase: 'terminal', outcome: 'succeeded', reason: 'completed', attempt_id: 'att-1', cleanup_failed: true
+            };
+            activeTask = makeTask(failedCleanupTerminal);
+            history = [activeTask];
+            observeEvent({
+                session: 10, request: 20, command: 31015, sender_system: 1, sender_component: 191,
+                seq: 4, phase: 'progress', outcome: '', attempt_id: 'att-2'
+            });
+            assert.equal(activeTask.seq, 3);
+            assert.equal(activeTask.terminal.cleanup_failed, true);
+
+            // 3. Normal single-attempt completion still advances to the next survey attempt.
+            const normalAttemptTerminal = {
+                session: 10, request: 20, command: 31015, sender_system: 1, sender_component: 191,
+                seq: 3, phase: 'terminal', outcome: 'succeeded', reason: 'completed', attempt_id: 'att-1', cleanup_failed: false
+            };
+            activeTask = makeTask(normalAttemptTerminal);
+            history = [activeTask];
+            observeEvent({
+                session: 10, request: 20, command: 31015, sender_system: 1, sender_component: 191,
+                seq: 4, phase: 'progress', outcome: '', attempt_id: 'att-2'
+            });
+            assert.equal(activeTask.seq, 4);
+            assert.equal(activeTask.attemptId, 'att-2');
+            assert.equal(activeTask.terminal, null);
             ''')
 
 

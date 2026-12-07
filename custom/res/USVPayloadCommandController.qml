@@ -197,7 +197,8 @@ Item {
     //   * the payload was really seen running and now reports idle;
     //   * the survey schedule was stopped by 31016;
     function convergenceEvidence(task, statusSeq) {
-        if (!task || !physicalCommand(task.command) || task.retired || task.physicalStopVerified)
+        if (!task || !physicalCommand(task.command) || task.retired || task.physicalStopVerified
+                || (task.terminal && task.terminal.cleanup_failed))
             return false;
         const known = task.evidenceStatus !== undefined ? task.evidenceStatus
                                                         : (task.baseline ? task.baseline.status : 0);
@@ -492,8 +493,12 @@ Item {
                                   ? Object.assign({}, record, { lateEvent: event }) : record);
             return;
         }
+        const surveyCompleted = candidate.terminal && (candidate.terminal.reason === "mission_complete"
+                || candidate.terminal.reason === "survey_completed");
         const nextSurveyAttempt = candidate.command === 31015 && candidate.terminal
-                && candidate.terminal.outcome === "succeeded" && event.attempt_id
+                && candidate.terminal.outcome === "succeeded"
+                && !candidate.terminal.cleanup_failed
+                && !surveyCompleted && event.attempt_id
                 && event.attempt_id !== candidate.terminal.attempt_id
                 && (event.phase === "progress" || event.phase === "terminal");
         if (event.seq <= candidate.seq || (candidate.terminal && !nextSurveyAttempt)
