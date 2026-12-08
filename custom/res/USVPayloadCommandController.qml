@@ -97,7 +97,10 @@ Item {
             return false;
         if (!candidate.terminal || candidate.terminal.cleanup_failed)
             return true;
-        return candidate.command === 31015 && candidate.terminal.outcome === "succeeded" && !candidate.surveyStopped;
+        const surveyCompleted = candidate.terminal.reason === "mission_complete"
+                || candidate.terminal.reason === "survey_completed";
+        return candidate.command === 31015 && candidate.terminal.outcome === "succeeded"
+                && !candidate.surveyStopped && !surveyCompleted;
     }
     function activeFailure() {
         const task = activeTask && activeTask.vehicle === operations.vehicle ? activeTask : null;
@@ -194,7 +197,8 @@ Item {
     //   * the payload was really seen running and now reports idle;
     //   * the survey schedule was stopped by 31016;
     function convergenceEvidence(task, statusSeq) {
-        if (!task || !physicalCommand(task.command) || task.retired || task.physicalStopVerified)
+        if (!task || !physicalCommand(task.command) || task.retired || task.physicalStopVerified
+                || (task.terminal && task.terminal.cleanup_failed))
             return false;
         const known = task.evidenceStatus !== undefined ? task.evidenceStatus
                                                         : (task.baseline ? task.baseline.status : 0);
@@ -202,8 +206,10 @@ Item {
             return false;
         if (task.command === 31015) {
             // One attempt's terminal, including a successful one, does not end
-            // the survey schedule; only its own stop result does.
-            return !!task.surveyStopped || !!task.stoppedByRequest
+            // the survey schedule unless it reports mission/survey completion.
+            const surveyCompleted = !!task.terminal && (task.terminal.reason === "mission_complete"
+                    || task.terminal.reason === "survey_completed");
+            return !!task.surveyStopped || !!task.stoppedByRequest || surveyCompleted
                     || (!!task.terminal && task.terminal.outcome !== "succeeded");
         }
         if (task.terminal)
@@ -487,8 +493,12 @@ Item {
                                   ? Object.assign({}, record, { lateEvent: event }) : record);
             return;
         }
+        const surveyCompleted = candidate.terminal && (candidate.terminal.reason === "mission_complete"
+                || candidate.terminal.reason === "survey_completed");
         const nextSurveyAttempt = candidate.command === 31015 && candidate.terminal
-                && candidate.terminal.outcome === "succeeded" && event.attempt_id
+                && candidate.terminal.outcome === "succeeded"
+                && !candidate.terminal.cleanup_failed
+                && !surveyCompleted && event.attempt_id
                 && event.attempt_id !== candidate.terminal.attempt_id
                 && (event.phase === "progress" || event.phase === "terminal");
         if (event.seq <= candidate.seq || (candidate.terminal && !nextSurveyAttempt)
